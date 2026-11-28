@@ -133,28 +133,22 @@ fun StandingsScreen(
                     )
                 }
 
-                // Botón compartir: proporción exacta a la altura de los chips (32dp) e ícono discreto (14dp)
+                // Botón compartir: solo ícono compacto alineado a los chips (32x32 dp)
                 Surface(
                     onClick = onShareStandings,
                     shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.height(32.dp)
+                    modifier = Modifier.size(32.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.padding(horizontal = 10.dp)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.fillMaxSize()
                     ) {
                         Icon(
                             imageVector = Icons.Default.Share,
                             contentDescription = "Compartir resultados",
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = "Compartir",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
