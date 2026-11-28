@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.calufax.s8padel.model.FixtureMode
 import com.calufax.s8padel.ui.TournamentUiState
+import com.calufax.s8padel.ui.components.AppAuthorFooter
 
 private enum class ConfirmDialogType {
     SHUFFLE_WITH_RESULTS,
@@ -347,8 +348,8 @@ fun PlayersScreen(
             }
         }
 
-        item(key = "bottom_pad") {
-            Spacer(modifier = Modifier.height(12.dp))
+        item(key = "author_footer") {
+            AppAuthorFooter()
         }
     }
 

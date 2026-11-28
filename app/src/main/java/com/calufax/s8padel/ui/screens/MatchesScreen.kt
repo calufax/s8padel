@@ -61,6 +61,7 @@ import com.calufax.s8padel.domain.Super8Engine
 import com.calufax.s8padel.model.RoundSchedule
 import com.calufax.s8padel.model.ScheduledMatch
 import com.calufax.s8padel.ui.TournamentUiState
+import com.calufax.s8padel.ui.components.AppAuthorFooter
 import com.calufax.s8padel.ui.theme.Court1AccentDark
 import com.calufax.s8padel.ui.theme.Court1AccentLight
 import com.calufax.s8padel.ui.theme.Court1ContainerDark
@@ -131,8 +132,8 @@ fun MatchesScreen(
             )
         }
 
-        item(key = "bottom_spacer") {
-            Spacer(modifier = Modifier.height(12.dp))
+        item(key = "author_footer") {
+            AppAuthorFooter()
         }
     }
 

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Leaderboard
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.calufax.s8padel.domain.Super8Engine
 import com.calufax.s8padel.model.PlayerStanding
 import com.calufax.s8padel.ui.TournamentUiState
+import com.calufax.s8padel.ui.components.AppAuthorFooter
 
 private enum class StandingsViewMode {
     LEADERBOARD,
@@ -63,6 +65,7 @@ private enum class StandingsViewMode {
 @Composable
 fun StandingsScreen(
     uiState: TournamentUiState,
+    onShareStandings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var viewMode by rememberSaveable { mutableStateOf(StandingsViewMode.LEADERBOARD) }
@@ -85,33 +88,76 @@ fun StandingsScreen(
         item(key = "controls_row") {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                FilterChip(
-                    selected = viewMode == StandingsViewMode.LEADERBOARD,
-                    onClick = { viewMode = StandingsViewMode.LEADERBOARD },
-                    label = { Text("Tabla general", maxLines = 1) },
-                    leadingIcon = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = viewMode == StandingsViewMode.LEADERBOARD,
+                        onClick = { viewMode = StandingsViewMode.LEADERBOARD },
+                        label = {
+                            Text(
+                                text = "Tabla general",
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Leaderboard,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    )
+                    FilterChip(
+                        selected = viewMode == StandingsViewMode.ROUND_SHEET,
+                        onClick = { viewMode = StandingsViewMode.ROUND_SHEET },
+                        label = {
+                            Text(
+                                text = "Planilla R1–R7",
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.GridOn,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    )
+                }
+
+                // Botón compartir: proporción exacta a la altura de los chips (32dp) e ícono discreto (14dp)
+                Surface(
+                    onClick = onShareStandings,
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.height(32.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(horizontal = 10.dp)
+                    ) {
                         Icon(
-                            imageVector = Icons.Default.Leaderboard,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            imageVector = Icons.Default.Share,
+                            contentDescription = "Compartir resultados",
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = "Compartir",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
-                )
-                FilterChip(
-                    selected = viewMode == StandingsViewMode.ROUND_SHEET,
-                    onClick = { viewMode = StandingsViewMode.ROUND_SHEET },
-                    label = { Text("Planilla R1–R7", maxLines = 1) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.GridOn,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                )
+                }
             }
         }
 
@@ -142,8 +188,8 @@ fun StandingsScreen(
             )
         }
 
-        item(key = "bottom_space") {
-            Spacer(modifier = Modifier.height(12.dp))
+        item(key = "author_footer") {
+            AppAuthorFooter()
         }
     }
 }

@@ -437,8 +437,10 @@ object Super8Engine {
             }
             if (completed > 0) {
                 appendLine()
-                append("_Desempate: 1° PG · 2° Dif. Games · 3° Games a favor · 4° Cruce rival_")
+                appendLine("_Desempate: 1° PG · 2° Dif. Games · 3° Games a favor · 4° Cruce rival_")
             }
+            appendLine()
+            append("🎾 _Super 8 Pádel · by calufax_")
         }.trim()
     }
 }
