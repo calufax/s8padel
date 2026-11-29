@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SportsTennis
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,9 +26,13 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Firma sutil y estética de autoría propietaria "by calufax".
+ * Al hacer clic abre el cuadro con la información de contacto y mejoras.
  */
 @Composable
-fun AppAuthorFooter(modifier: Modifier = Modifier) {
+fun AppAuthorFooter(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -35,11 +40,11 @@ fun AppAuthorFooter(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .padding(vertical = 12.dp)
     ) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
-        ) {
+        val shape = CircleShape
+        val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
+        val color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+
+        val content: @Composable () -> Unit = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
@@ -77,7 +82,33 @@ fun AppAuthorFooter(modifier: Modifier = Modifier) {
                     ),
                     color = MaterialTheme.colorScheme.primary
                 )
+                if (onClick != null) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = "Acerca de la app",
+                        modifier = Modifier.size(12.dp),
+                        tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.8f)
+                    )
+                }
             }
+        }
+
+        if (onClick != null) {
+            Surface(
+                onClick = onClick,
+                shape = shape,
+                color = color,
+                border = border,
+                content = content
+            )
+        } else {
+            Surface(
+                shape = shape,
+                color = color,
+                border = border,
+                content = content
+            )
         }
     }
 }

@@ -5,19 +5,24 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SportsTennis
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -31,13 +36,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.calufax.s8padel.domain.Super8Engine
 import com.calufax.s8padel.ui.TournamentViewModel
+import com.calufax.s8padel.ui.components.AboutDialog
 import com.calufax.s8padel.ui.screens.MatchesScreen
 import com.calufax.s8padel.ui.screens.PlayersScreen
 import com.calufax.s8padel.ui.screens.StandingsScreen
@@ -68,6 +76,7 @@ fun S8PadelApp(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var currentTab by rememberSaveable { mutableStateOf(AppTab.MATCHES) }
+    var showAboutDialog by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
 
     val titleText = uiState.tournamentState.tournamentName.trim().ifEmpty { "Super 8 Pádel" }
@@ -96,7 +105,11 @@ fun S8PadelApp(
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable { showAboutDialog = true }
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = "8 jugadores · 2 canchas",
@@ -118,7 +131,19 @@ fun S8PadelApp(
                         }
                     }
                 },
-                actions = {},
+                actions = {
+                    IconButton(
+                        onClick = { showAboutDialog = true },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = "Acerca de la app y contacto",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
@@ -181,6 +206,7 @@ fun S8PadelApp(
                     onClearScore = viewModel::clearMatchResult,
                     onToggleCourtSwap = viewModel::toggleRoundCourtSwap,
                     onGoToStandings = { currentTab = AppTab.STANDINGS },
+                    onShowAbout = { showAboutDialog = true },
                     modifier = Modifier.padding(innerPadding)
                 )
             }
@@ -189,6 +215,7 @@ fun S8PadelApp(
                 StandingsScreen(
                     uiState = uiState,
                     onShareStandings = shareStandings,
+                    onShowAbout = { showAboutDialog = true },
                     modifier = Modifier.padding(innerPadding)
                 )
             }
@@ -202,9 +229,14 @@ fun S8PadelApp(
                     onShufflePlayers = viewModel::shufflePlayersAndResetScores,
                     onResetScoresKeepPlayers = viewModel::resetScoresKeepPlayers,
                     onResetFullTournament = viewModel::resetFullTournament,
+                    onShowAbout = { showAboutDialog = true },
                     modifier = Modifier.padding(innerPadding)
                 )
             }
         }
+    }
+
+    if (showAboutDialog) {
+        AboutDialog(onDismissRequest = { showAboutDialog = false })
     }
 }

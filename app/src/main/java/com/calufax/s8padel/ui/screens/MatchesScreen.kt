@@ -80,6 +80,7 @@ fun MatchesScreen(
     onClearScore: (matchId: Int) -> Unit,
     onToggleCourtSwap: (round: Int) -> Unit,
     onGoToStandings: () -> Unit,
+    onShowAbout: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -133,7 +134,7 @@ fun MatchesScreen(
         }
 
         item(key = "author_footer") {
-            AppAuthorFooter()
+            AppAuthorFooter(onClick = onShowAbout)
         }
     }
 

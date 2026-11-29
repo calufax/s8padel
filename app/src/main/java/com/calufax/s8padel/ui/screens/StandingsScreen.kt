@@ -66,6 +66,7 @@ private enum class StandingsViewMode {
 fun StandingsScreen(
     uiState: TournamentUiState,
     onShareStandings: () -> Unit,
+    onShowAbout: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var viewMode by rememberSaveable { mutableStateOf(StandingsViewMode.LEADERBOARD) }
@@ -183,7 +184,7 @@ fun StandingsScreen(
         }
 
         item(key = "author_footer") {
-            AppAuthorFooter()
+            AppAuthorFooter(onClick = onShowAbout)
         }
     }
 }
