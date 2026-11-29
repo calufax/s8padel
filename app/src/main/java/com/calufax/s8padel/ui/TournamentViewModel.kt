@@ -1,6 +1,7 @@
 package com.calufax.s8padel.ui
 
 import android.app.Application
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import com.calufax.s8padel.data.TournamentRepository
 import com.calufax.s8padel.domain.Super8Engine
@@ -18,10 +19,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+@Immutable
+data class PlayerNameMap(
+    private val names: Map<Int, String>
+) {
+    operator fun get(slot: Int): String = names[slot] ?: "Jugador $slot"
+}
+
+@Immutable
 data class TournamentUiState(
     val tournamentState: TournamentState,
     val rounds: List<RoundSchedule>,
     val standings: List<PlayerStanding>,
+    val playerNames: PlayerNameMap,
     val completedMatchesCount: Int,
     val activeRoundNumber: Int
 ) {
@@ -46,9 +56,15 @@ class TournamentViewModel(application: Application) : AndroidViewModel(applicati
 
     fun updateTournamentName(newName: String) {
         val sanitized = newName.take(50)
-        mutateAndSave { current ->
-            current.copy(tournamentName = sanitized)
-        }
+        val currentUi = _uiState.value
+        if (currentUi.tournamentState.tournamentName == sanitized) return
+        val nextTournamentState = currentUi.tournamentState.copy(
+            tournamentName = sanitized,
+            updatedAtMillis = System.currentTimeMillis()
+        )
+        // Reutiliza rounds, standings y playerNames sin recalcular ni recomponer pestañas ajenas.
+        _uiState.value = currentUi.copy(tournamentState = nextTournamentState)
+        persist(nextTournamentState)
     }
 
     fun updateFixtureMode(mode: FixtureMode) {
@@ -67,14 +83,32 @@ class TournamentViewModel(application: Application) : AndroidViewModel(applicati
     fun updatePlayerName(slot: Int, newName: String) {
         if (slot !in 1..8) return
         val sanitized = newName.take(28)
-        mutateAndSave { current ->
-            val updatedPlayers = (1..8).map { s ->
-                val existing = current.players.firstOrNull { it.slot == s }
-                    ?: Player(slot = s, name = "Jugador $s")
-                if (s == slot) existing.copy(name = sanitized) else existing
-            }
-            current.copy(players = updatedPlayers)
+        val currentUi = _uiState.value
+        val current = currentUi.tournamentState
+        val existingForSlot = current.players.firstOrNull { it.slot == slot }
+        if (existingForSlot?.name == sanitized) return
+
+        val updatedPlayers = (1..8).map { s ->
+            val existing = current.players.firstOrNull { it.slot == s }
+                ?: Player(slot = s, name = "Jugador $s")
+            if (s == slot) existing.copy(name = sanitized) else existing
         }
+        val nextTournamentState = current.copy(
+            players = updatedPlayers,
+            updatedAtMillis = System.currentTimeMillis()
+        )
+        val newDisplayName = Player(slot = slot, name = sanitized).displayName
+        val updatedPlayerNames = buildPlayerNameMap(updatedPlayers)
+        val updatedStandings = currentUi.standings.map { standing ->
+            if (standing.slot == slot) standing.copy(name = newDisplayName) else standing
+        }
+        // Reutiliza rounds directamente ya que los cruces dependen solo del slot (1..8).
+        _uiState.value = currentUi.copy(
+            tournamentState = nextTournamentState,
+            standings = updatedStandings,
+            playerNames = updatedPlayerNames
+        )
+        persist(nextTournamentState)
     }
 
     /**
@@ -158,8 +192,12 @@ class TournamentViewModel(application: Application) : AndroidViewModel(applicati
             updatedAtMillis = System.currentTimeMillis()
         )
         _uiState.value = buildUiState(nextTournamentState)
+        persist(nextTournamentState)
+    }
+
+    private fun persist(state: TournamentState) {
         persistenceScope.launch {
-            repository.save(nextTournamentState)
+            repository.save(state)
         }
     }
 
@@ -171,8 +209,18 @@ class TournamentViewModel(application: Application) : AndroidViewModel(applicati
             tournamentState = state,
             rounds = rounds,
             standings = standings,
+            playerNames = buildPlayerNameMap(state.players),
             completedMatchesCount = state.results.size,
             activeRoundNumber = activeRound
         )
+    }
+
+    private fun buildPlayerNameMap(players: List<Player>): PlayerNameMap {
+        val map = LinkedHashMap<Int, String>(8)
+        for (slot in 1..8) {
+            val found = players.firstOrNull { it.slot == slot }
+            map[slot] = found?.displayName ?: "Jugador $slot"
+        }
+        return PlayerNameMap(map)
     }
 }

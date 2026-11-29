@@ -1,14 +1,13 @@
 package com.calufax.s8padel.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,11 +16,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -29,16 +27,14 @@ import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,6 +58,20 @@ private enum class StandingsViewMode {
     ROUND_SHEET
 }
 
+private val PodiumCardShape = RoundedCornerShape(18.dp)
+private val PodiumItemShape = RoundedCornerShape(12.dp)
+private val PlayerRowShape = RoundedCornerShape(14.dp)
+private val ShareButtonShape = RoundedCornerShape(8.dp)
+private val PgBadgeShape = RoundedCornerShape(8.dp)
+private val SheetCardShape = RoundedCornerShape(16.dp)
+private val SheetCellShape = RoundedCornerShape(6.dp)
+private val RulesCardShape = RoundedCornerShape(14.dp)
+
+private val RankGoldBg = Color(0xFFFFD54F)
+private val RankSilverBg = Color(0xFFCFD8DC)
+private val RankBronzeBg = Color(0xFFFFCCBC)
+private val RankMedalText = Color(0xFF1B1B1B)
+
 @Composable
 fun StandingsScreen(
     uiState: TournamentUiState,
@@ -69,123 +79,110 @@ fun StandingsScreen(
     onShowAbout: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val scrollState = rememberScrollState()
     var viewMode by rememberSaveable { mutableStateOf(StandingsViewMode.LEADERBOARD) }
     var showRules by rememberSaveable { mutableStateOf(false) }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(scrollState)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (uiState.hasAnyResults) {
-            item(key = "podium_banner") {
-                PodiumCard(
-                    standings = uiState.standings,
-                    isFinal = uiState.isTournamentCompleted
-                )
-            }
+            PodiumCard(
+                standings = uiState.standings,
+                isFinal = uiState.isTournamentCompleted
+            )
         }
 
-        item(key = "controls_row") {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    FilterChip(
-                        selected = viewMode == StandingsViewMode.LEADERBOARD,
-                        onClick = { viewMode = StandingsViewMode.LEADERBOARD },
-                        label = {
-                            Text(
-                                text = "Tabla general",
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Leaderboard,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    )
-                    FilterChip(
-                        selected = viewMode == StandingsViewMode.ROUND_SHEET,
-                        onClick = { viewMode = StandingsViewMode.ROUND_SHEET },
-                        label = {
-                            Text(
-                                text = "Planilla R1–R7",
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.GridOn,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    )
-                }
-
-                // Botón compartir: solo ícono compacto alineado a los chips (32x32 dp)
-                Surface(
-                    onClick = onShareStandings,
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
+                FilterChip(
+                    selected = viewMode == StandingsViewMode.LEADERBOARD,
+                    onClick = { viewMode = StandingsViewMode.LEADERBOARD },
+                    label = {
+                        Text(
+                            text = "Tabla general",
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    },
+                    leadingIcon = {
                         Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = "Compartir resultados",
-                            modifier = Modifier.size(16.dp)
+                            imageVector = Icons.Default.Leaderboard,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp)
                         )
                     }
-                }
+                )
+                FilterChip(
+                    selected = viewMode == StandingsViewMode.ROUND_SHEET,
+                    onClick = { viewMode = StandingsViewMode.ROUND_SHEET },
+                    label = {
+                        Text(
+                            text = "Planilla R1–R7",
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.GridOn,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                )
+            }
+
+            // Botón compartir: solo ícono compacto alineado a los chips (32x32 dp)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(ShareButtonShape)
+                    .background(MaterialTheme.colorScheme.secondaryContainer, ShareButtonShape)
+                    .clickable(onClick = onShareStandings)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Share,
+                    contentDescription = "Compartir resultados",
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(16.dp)
+                )
             }
         }
 
         if (viewMode == StandingsViewMode.LEADERBOARD) {
-            item(key = "table_header") {
-                LeaderboardHeaderRow()
-            }
+            LeaderboardHeaderRow()
 
-            items(
-                items = uiState.standings,
-                key = { "standing_${it.slot}" }
-            ) { row ->
-                LeaderboardPlayerRow(
-                    standing = row,
-                    hasAnyResults = uiState.hasAnyResults
-                )
+            uiState.standings.forEach { row ->
+                key(row.slot) {
+                    LeaderboardPlayerRow(
+                        standing = row,
+                        hasAnyResults = uiState.hasAnyResults
+                    )
+                }
             }
         } else {
-            item(key = "classic_sheet") {
-                ClassicAmericanoSheetCard(standings = uiState.standings)
-            }
+            ClassicAmericanoSheetCard(standings = uiState.standings)
         }
 
-        item(key = "tiebreak_rules") {
-            TieBreakRulesCard(
-                expanded = showRules,
-                onToggle = { showRules = !showRules }
-            )
-        }
+        TieBreakRulesCard(
+            expanded = showRules,
+            onToggle = { showRules = !showRules }
+        )
 
-        item(key = "author_footer") {
-            AppAuthorFooter(onClick = onShowAbout)
-        }
+        AppAuthorFooter(onClick = onShowAbout)
     }
 }
 
@@ -194,65 +191,62 @@ private fun PodiumCard(
     standings: List<PlayerStanding>,
     isFinal: Boolean
 ) {
-    val top3 = standings.take(3)
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isFinal) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            }
-        ),
-        modifier = Modifier.fillMaxWidth()
+    val top3 = remember(standings) { standings.take(3) }
+    val containerColor = if (isFinal) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(color = containerColor, shape = PodiumCardShape)
+            .padding(14.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(
-                text = if (isFinal) "🏆 Podio Final del Super 8" else "⚡ Líderes en vivo",
-                style = MaterialTheme.typography.titleMedium,
-                color = if (isFinal) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurface
+        Text(
+            text = if (isFinal) "🏆 Podio Final del Super 8" else "⚡ Líderes en vivo",
+            style = MaterialTheme.typography.titleMedium,
+            color = if (isFinal) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            }
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            top3.forEach { player ->
+                val medal = when (player.rank) {
+                    1 -> "🥇"
+                    2 -> "🥈"
+                    3 -> "🥉"
+                    else -> "#${player.rank}"
                 }
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                top3.forEach { player ->
-                    val medal = when (player.rank) {
-                        1 -> "🥇"
-                        2 -> "🥈"
-                        3 -> "🥉"
-                        else -> "#${player.rank}"
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp)
-                        ) {
-                            Text(text = medal, style = MaterialTheme.typography.titleLarge)
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = player.name,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            val dg = if (player.gamesDiff >= 0) "+${player.gamesDiff}" else "${player.gamesDiff}"
-                            Text(
-                                text = "${player.matchesWon} PG · DG $dg",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(color = MaterialTheme.colorScheme.surface, shape = PodiumItemShape)
+                        .padding(vertical = 10.dp, horizontal = 6.dp)
+                ) {
+                    Text(text = medal, style = MaterialTheme.typography.titleLarge)
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = player.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    val dg = if (player.gamesDiff >= 0) "+${player.gamesDiff}" else "${player.gamesDiff}"
+                    Text(
+                        text = "${player.matchesWon} PG · DG $dg",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -290,7 +284,8 @@ private fun LeaderboardHeaderRow() {
 private fun StatHeaderCell(text: String, width: Dp) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
         modifier = Modifier.width(width)
@@ -303,115 +298,105 @@ private fun LeaderboardPlayerRow(
     hasAnyResults: Boolean
 ) {
     val isLeader = hasAnyResults && standing.rank == 1
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        border = BorderStroke(
-            width = if (isLeader) 1.5.dp else 1.dp,
-            color = if (isLeader) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-            }
-        ),
-        modifier = Modifier.fillMaxWidth()
+    val borderWidth = if (isLeader) 1.5.dp else 1.dp
+    val borderColor = if (isLeader) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(color = MaterialTheme.colorScheme.surface, shape = PlayerRowShape)
+            .border(width = borderWidth, color = borderColor, shape = PlayerRowShape)
+            .padding(horizontal = 10.dp, vertical = 10.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp)
-        ) {
-            RankBadge(rank = standing.rank, highlight = hasAnyResults)
+        RankBadge(rank = standing.rank, highlight = hasAnyResults)
 
-            Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(8.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = standing.name,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = if (isLeader) FontWeight.Bold else FontWeight.SemiBold
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "#${standing.slot}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                if (standing.tieBreakBadge != null) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = standing.tieBreakBadge,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (standing.isTied) {
-                            MaterialTheme.colorScheme.tertiary
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        }
-                    )
-                }
-            }
-
-            // PJ
-            Text(
-                text = "${standing.matchesPlayed}",
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(34.dp)
-            )
-
-            // PG (Puntaje principal resaltado)
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .width(42.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .padding(vertical = 4.dp)
-            ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "${standing.matchesWon}",
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    text = standing.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (isLeader) FontWeight.Bold else FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "#${standing.slot}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            // DG
-            val dgText = when {
-                standing.gamesDiff > 0 -> "+${standing.gamesDiff}"
-                else -> "${standing.gamesDiff}"
+            if (standing.tieBreakBadge != null) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = standing.tieBreakBadge,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (standing.isTied) {
+                        MaterialTheme.colorScheme.tertiary
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    }
+                )
             }
-            val dgColor = when {
-                standing.gamesDiff > 0 -> MaterialTheme.colorScheme.primary
-                standing.gamesDiff < 0 -> MaterialTheme.colorScheme.error
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
-            }
-            Text(
-                text = dgText,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = dgColor,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.width(44.dp)
-            )
+        }
 
-            // GF:GC
+        // PJ
+        Text(
+            text = "${standing.matchesPlayed}",
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(34.dp)
+        )
+
+        // PG (Puntaje principal resaltado)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .width(42.dp)
+                .background(MaterialTheme.colorScheme.primaryContainer, PgBadgeShape)
+                .padding(vertical = 4.dp)
+        ) {
             Text(
-                text = "${standing.gamesFor}:${standing.gamesAgainst}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.width(54.dp)
+                text = "${standing.matchesWon}",
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
+
+        // DG
+        val dgText = if (standing.gamesDiff > 0) "+${standing.gamesDiff}" else "${standing.gamesDiff}"
+        val dgColor = when {
+            standing.gamesDiff > 0 -> MaterialTheme.colorScheme.primary
+            standing.gamesDiff < 0 -> MaterialTheme.colorScheme.error
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
+        Text(
+            text = dgText,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = dgColor,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(44.dp)
+        )
+
+        // GF:GC
+        Text(
+            text = "${standing.gamesFor}:${standing.gamesAgainst}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(54.dp)
+        )
     }
 }
 
@@ -424,9 +409,9 @@ private fun RankBadge(
         MaterialTheme.colorScheme.surfaceVariant
     } else {
         when (rank) {
-            1 -> Color(0xFFFFD54F)
-            2 -> Color(0xFFCFD8DC)
-            3 -> Color(0xFFFFCCBC)
+            1 -> RankGoldBg
+            2 -> RankSilverBg
+            3 -> RankBronzeBg
             else -> MaterialTheme.colorScheme.surfaceVariant
         }
     }
@@ -434,7 +419,7 @@ private fun RankBadge(
         MaterialTheme.colorScheme.onSurfaceVariant
     } else {
         when (rank) {
-            1, 2, 3 -> Color(0xFF1B1B1B)
+            1, 2, 3 -> RankMedalText
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         }
     }
@@ -443,12 +428,12 @@ private fun RankBadge(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(30.dp)
-            .clip(CircleShape)
-            .background(bgColor)
+            .background(color = bgColor, shape = CircleShape)
     ) {
         Text(
             text = "$rank",
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
             color = textColor
         )
     }
@@ -463,108 +448,111 @@ private fun ClassicAmericanoSheetCard(standings: List<PlayerStanding>) {
     val scrollState = rememberScrollState()
     val sortedBySlot = remember(standings) { standings.sortedBy { it.slot } }
 
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(color = MaterialTheme.colorScheme.surface, shape = SheetCardShape)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                shape = SheetCardShape
+            )
+            .padding(12.dp)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(
-                text = "Planilla por Ronda (Games por partido)",
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                text = "En verde los partidos ganados (4 games). Deslizá horizontalmente para ver todas las columnas.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        Text(
+            text = "Planilla por Ronda (Games por partido)",
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(
+            text = "En verde los partidos ganados (4 games). Deslizá horizontalmente para ver todas las columnas.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
-            Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-            Column(modifier = Modifier.horizontalScroll(scrollState)) {
-                // Encabezado
+        Column(modifier = Modifier.horizontalScroll(scrollState)) {
+            // Encabezado
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .background(MaterialTheme.colorScheme.surfaceVariant, PgBadgeShape)
+                    .padding(vertical = 8.dp, horizontal = 8.dp)
+            ) {
+                SheetCellHeader("JUGADOR", 135.dp, TextAlign.Start)
+                for (r in 1..Super8Engine.TOTAL_ROUNDS) {
+                    SheetCellHeader("R$r", 36.dp)
+                }
+                SheetCellHeader("PG", 42.dp)
+                SheetCellHeader("GF", 42.dp)
+                SheetCellHeader("POS", 42.dp)
+            }
+
+            sortedBySlot.forEachIndexed { idx, player ->
+                if (idx > 0) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
-                        .padding(vertical = 8.dp, horizontal = 8.dp)
+                    modifier = Modifier.padding(vertical = 8.dp, horizontal = 8.dp)
                 ) {
-                    SheetCellHeader("JUGADOR", 135.dp, TextAlign.Start)
-                    for (r in 1..Super8Engine.TOTAL_ROUNDS) {
-                        SheetCellHeader("R$r", 36.dp)
-                    }
-                    SheetCellHeader("PG", 42.dp)
-                    SheetCellHeader("GF", 42.dp)
-                    SheetCellHeader("POS", 42.dp)
-                }
+                    Text(
+                        text = "${player.slot}. ${player.name}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.width(135.dp)
+                    )
 
-                sortedBySlot.forEachIndexed { idx, player ->
-                    if (idx > 0) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 8.dp)
-                    ) {
-                        Text(
-                            text = "${player.slot}. ${player.name}",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.width(135.dp)
-                        )
-
-                        player.roundCells.forEach { cell ->
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .width(36.dp)
-                                    .padding(horizontal = 2.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(
-                                        when {
-                                            cell == null -> Color.Transparent
-                                            cell.won -> MaterialTheme.colorScheme.primaryContainer
-                                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                                        }
-                                    )
-                                    .padding(vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = cell?.gamesFor?.toString() ?: "—",
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = if (cell?.won == true) FontWeight.Bold else FontWeight.Normal
-                                    ),
-                                    color = when {
-                                        cell == null -> MaterialTheme.colorScheme.outline
-                                        cell.won -> MaterialTheme.colorScheme.onPrimaryContainer
-                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
-                            }
+                    player.roundCells.forEach { cell ->
+                        val cellBg = when {
+                            cell == null -> Color.Transparent
+                            cell.won -> MaterialTheme.colorScheme.primaryContainer
+                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                         }
-
-                        Text(
-                            text = "${player.matchesWon}",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.width(42.dp)
-                        )
-                        Text(
-                            text = "${player.gamesFor}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.width(42.dp)
-                        )
-                        Text(
-                            text = "${player.rank}°",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.width(42.dp)
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .width(36.dp)
+                                .padding(horizontal = 2.dp)
+                                .background(color = cellBg, shape = SheetCellShape)
+                                .padding(vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = cell?.gamesFor?.toString() ?: "—",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (cell?.won == true) FontWeight.Bold else FontWeight.Normal,
+                                color = when {
+                                    cell == null -> MaterialTheme.colorScheme.outline
+                                    cell.won -> MaterialTheme.colorScheme.onPrimaryContainer
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
                     }
+
+                    Text(
+                        text = "${player.matchesWon}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.width(42.dp)
+                    )
+                    Text(
+                        text = "${player.gamesFor}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.width(42.dp)
+                    )
+                    Text(
+                        text = "${player.rank}°",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.width(42.dp)
+                    )
                 }
             }
         }
@@ -579,7 +567,8 @@ private fun SheetCellHeader(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
         textAlign = align,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.width(width)
@@ -591,53 +580,52 @@ private fun TieBreakRulesCard(
     expanded: Boolean,
     onToggle: () -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-        ),
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RulesCardShape)
+            .background(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                shape = RulesCardShape
+            )
             .clickable(onClick = onToggle)
+            .padding(14.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "¿Cómo se ordena y desempata la tabla?",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null
+                    imageVector = Icons.Default.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "¿Cómo se ordena y desempata la tabla?",
+                    style = MaterialTheme.typography.titleSmall
                 )
             }
+            Icon(
+                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = null
+            )
+        }
 
-            AnimatedVisibility(visible = expanded) {
-                Column(modifier = Modifier.padding(top = 10.dp)) {
-                    RuleBullet("1° Partidos Ganados (PG):", "Cada jugador suma 1 punto por cada partido ganado (al llegar a 4 games).")
-                    Spacer(modifier = Modifier.height(6.dp))
-                    RuleBullet("2° Diferencia de Games (DG):", "Games ganados menos games perdidos (GF - GC) a lo largo del torneo.")
-                    Spacer(modifier = Modifier.height(6.dp))
-                    RuleBullet("3° Games a Favor (GF):", "Mayor cantidad total de games ganados.")
-                    Spacer(modifier = Modifier.height(6.dp))
-                    RuleBullet("4° Cruce directo como rivales:", "En un Super 8, cada par de jugadores se enfrenta 2 veces en contra. Si 2 jugadores empatan en PG, DG y GF, desempata quién ganó más veces y sacó mejor diferencia de games en esos 2 duelos.")
-                    Spacer(modifier = Modifier.height(6.dp))
-                    RuleBullet("5° Igualdad absoluta:", "Si persiste empate exacto al cerrar las 7 rondas, comparten puesto o se define con 1 game / punto de oro en cancha.")
-                }
+        AnimatedVisibility(visible = expanded) {
+            Column(modifier = Modifier.padding(top = 10.dp)) {
+                RuleBullet("1° Partidos Ganados (PG):", "Cada jugador suma 1 punto por cada partido ganado (al llegar a 4 games).")
+                Spacer(modifier = Modifier.height(6.dp))
+                RuleBullet("2° Diferencia de Games (DG):", "Games ganados menos games perdidos (GF - GC) a lo largo del torneo.")
+                Spacer(modifier = Modifier.height(6.dp))
+                RuleBullet("3° Games a Favor (GF):", "Mayor cantidad total de games ganados.")
+                Spacer(modifier = Modifier.height(6.dp))
+                RuleBullet("4° Cruce directo como rivales:", "En un Super 8, cada par de jugadores se enfrenta 2 veces en contra. Si 2 jugadores empatan en PG, DG y GF, desempata quién ganó más veces y sacó mejor diferencia de games en esos 2 duelos.")
+                Spacer(modifier = Modifier.height(6.dp))
+                RuleBullet("5° Igualdad absoluta:", "Si persiste empate exacto al cerrar las 7 rondas, comparten puesto o se define con 1 game / punto de oro en cancha.")
             }
         }
     }
@@ -648,7 +636,8 @@ private fun RuleBullet(title: String, detail: String) {
     Column {
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold
         )
         Text(
             text = detail,

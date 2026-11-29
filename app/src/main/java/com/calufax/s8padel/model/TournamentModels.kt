@@ -1,5 +1,7 @@
 package com.calufax.s8padel.model
 
+import androidx.compose.runtime.Immutable
+
 enum class FixtureMode {
     /**
      * Torneo de Whist perfecto Wh(8): cada jugador juega 1 vez de compañero con cada uno
@@ -13,6 +15,7 @@ enum class FixtureMode {
     CLASSIC_SHEET
 }
 
+@Immutable
 data class Player(
     val slot: Int,
     val name: String
@@ -21,6 +24,7 @@ data class Player(
         get() = name.trim().ifEmpty { "Jugador $slot" }
 }
 
+@Immutable
 data class MatchResult(
     val teamAGames: Int,
     val teamBGames: Int
@@ -42,6 +46,7 @@ data class MatchResult(
     }
 }
 
+@Immutable
 data class MatchDefinition(
     val id: Int,
     val round: Int,
@@ -50,6 +55,7 @@ data class MatchDefinition(
     val teamB: Pair<Int, Int>
 )
 
+@Immutable
 data class ScheduledMatch(
     val definition: MatchDefinition,
     val effectiveCourt: Int,
@@ -62,6 +68,7 @@ data class ScheduledMatch(
     val isCompleted: Boolean get() = result != null
 }
 
+@Immutable
 data class RoundSchedule(
     val round: Int,
     val isCourtSwapped: Boolean,
@@ -71,6 +78,7 @@ data class RoundSchedule(
         get() = matches.all { it.isCompleted }
 }
 
+@Immutable
 data class RoundScoreCell(
     val round: Int,
     val gamesFor: Int,
@@ -78,6 +86,7 @@ data class RoundScoreCell(
     val won: Boolean
 )
 
+@Immutable
 data class PlayerStanding(
     val slot: Int,
     val name: String,
@@ -95,6 +104,7 @@ data class PlayerStanding(
     val court2Count: Int
 )
 
+@Immutable
 data class TournamentState(
     val tournamentName: String = DEFAULT_TOURNAMENT_NAME,
     val fixtureMode: FixtureMode = FixtureMode.BALANCED_WHIST,

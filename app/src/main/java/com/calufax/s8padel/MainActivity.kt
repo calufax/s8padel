@@ -5,12 +5,17 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -30,14 +35,19 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,6 +60,7 @@ import com.calufax.s8padel.ui.screens.MatchesScreen
 import com.calufax.s8padel.ui.screens.PlayersScreen
 import com.calufax.s8padel.ui.screens.StandingsScreen
 import com.calufax.s8padel.ui.theme.S8PadelTheme
+import kotlinx.coroutines.launch
 
 private enum class AppTab(val label: String) {
     MATCHES("Partidos"),
@@ -75,21 +86,49 @@ fun S8PadelApp(
     viewModel: TournamentViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var currentTab by rememberSaveable { mutableStateOf(AppTab.MATCHES) }
+    val pagerState = rememberPagerState(initialPage = AppTab.MATCHES.ordinal) { AppTab.entries.size }
+    val selectedPage by remember { derivedStateOf { pagerState.targetPage } }
+    val coroutineScope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
     var showAboutDialog by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
 
+    // Ocultar teclado automáticamente al salir de la pestaña de Jugadores.
+    LaunchedEffect(pagerState.currentPage) {
+        if (pagerState.currentPage != AppTab.PLAYERS.ordinal) {
+            focusManager.clearFocus()
+        }
+    }
+
     val titleText = uiState.tournamentState.tournamentName.trim().ifEmpty { "Super 8 Pádel" }
 
-    val shareStandings = {
-        val summary = viewModel.buildShareText()
-        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, summary)
+    val navigateToTab = remember(pagerState, coroutineScope) {
+        { tab: AppTab ->
+            if (pagerState.targetPage != tab.ordinal) {
+                coroutineScope.launch {
+                    pagerState.animateScrollToPage(
+                        page = tab.ordinal,
+                        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                    )
+                }
+            }
         }
-        context.startActivity(
-            Intent.createChooser(sendIntent, "Compartir resultados del Super 8")
-        )
+    }
+
+    val openAboutDialog = remember { { showAboutDialog = true } }
+    val goToStandings = remember(navigateToTab) { { navigateToTab(AppTab.STANDINGS) } }
+
+    val shareStandings = remember(viewModel, context) {
+        {
+            val summary = viewModel.buildShareText()
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, summary)
+            }
+            context.startActivity(
+                Intent.createChooser(sendIntent, "Compartir resultados del Super 8")
+            )
+        }
     }
 
     Scaffold(
@@ -108,7 +147,7 @@ fun S8PadelApp(
                             horizontalArrangement = Arrangement.Center,
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .clickable { showAboutDialog = true }
+                                .clickable(onClick = openAboutDialog)
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
@@ -123,9 +162,8 @@ fun S8PadelApp(
                             )
                             Text(
                                 text = "by calufax",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold
-                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -133,7 +171,7 @@ fun S8PadelApp(
                 },
                 actions = {
                     IconButton(
-                        onClick = { showAboutDialog = true },
+                        onClick = openAboutDialog,
                         modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
@@ -152,8 +190,8 @@ fun S8PadelApp(
         bottomBar = {
             NavigationBar {
                 NavigationBarItem(
-                    selected = currentTab == AppTab.MATCHES,
-                    onClick = { currentTab = AppTab.MATCHES },
+                    selected = selectedPage == AppTab.MATCHES.ordinal,
+                    onClick = { navigateToTab(AppTab.MATCHES) },
                     icon = {
                         BadgedBox(
                             badge = {
@@ -173,8 +211,8 @@ fun S8PadelApp(
                 )
 
                 NavigationBarItem(
-                    selected = currentTab == AppTab.STANDINGS,
-                    onClick = { currentTab = AppTab.STANDINGS },
+                    selected = selectedPage == AppTab.STANDINGS.ordinal,
+                    onClick = { navigateToTab(AppTab.STANDINGS) },
                     icon = {
                         Icon(
                             imageVector = Icons.Default.EmojiEvents,
@@ -185,8 +223,8 @@ fun S8PadelApp(
                 )
 
                 NavigationBarItem(
-                    selected = currentTab == AppTab.PLAYERS,
-                    onClick = { currentTab = AppTab.PLAYERS },
+                    selected = selectedPage == AppTab.PLAYERS.ordinal,
+                    onClick = { navigateToTab(AppTab.PLAYERS) },
                     icon = {
                         Icon(
                             imageVector = Icons.Default.Groups,
@@ -198,40 +236,51 @@ fun S8PadelApp(
             }
         }
     ) { innerPadding ->
-        when (currentTab) {
-            AppTab.MATCHES -> {
-                MatchesScreen(
-                    uiState = uiState,
-                    onSelectScore = viewModel::setMatchResult,
-                    onClearScore = viewModel::clearMatchResult,
-                    onToggleCourtSwap = viewModel::toggleRoundCourtSwap,
-                    onGoToStandings = { currentTab = AppTab.STANDINGS },
-                    onShowAbout = { showAboutDialog = true },
-                    modifier = Modifier.padding(innerPadding)
-                )
-            }
+        // Mantiene las 3 pestañas compuestas en memoria para cambios y gestos de swipe sin tirones
+        // y preservando la posición exacta de scroll en cada pantalla.
+        HorizontalPager(
+            state = pagerState,
+            beyondViewportPageCount = 2,
+            key = { page -> page },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) { page ->
+            when (AppTab.entries[page]) {
+                AppTab.MATCHES -> {
+                    MatchesScreen(
+                        uiState = uiState,
+                        onSelectScore = viewModel::setMatchResult,
+                        onClearScore = viewModel::clearMatchResult,
+                        onToggleCourtSwap = viewModel::toggleRoundCourtSwap,
+                        onGoToStandings = goToStandings,
+                        onShowAbout = openAboutDialog,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
 
-            AppTab.STANDINGS -> {
-                StandingsScreen(
-                    uiState = uiState,
-                    onShareStandings = shareStandings,
-                    onShowAbout = { showAboutDialog = true },
-                    modifier = Modifier.padding(innerPadding)
-                )
-            }
+                AppTab.STANDINGS -> {
+                    StandingsScreen(
+                        uiState = uiState,
+                        onShareStandings = shareStandings,
+                        onShowAbout = openAboutDialog,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
 
-            AppTab.PLAYERS -> {
-                PlayersScreen(
-                    uiState = uiState,
-                    onUpdateTournamentName = viewModel::updateTournamentName,
-                    onUpdateFixtureMode = viewModel::updateFixtureMode,
-                    onUpdatePlayerName = viewModel::updatePlayerName,
-                    onShufflePlayers = viewModel::shufflePlayersAndResetScores,
-                    onResetScoresKeepPlayers = viewModel::resetScoresKeepPlayers,
-                    onResetFullTournament = viewModel::resetFullTournament,
-                    onShowAbout = { showAboutDialog = true },
-                    modifier = Modifier.padding(innerPadding)
-                )
+                AppTab.PLAYERS -> {
+                    PlayersScreen(
+                        uiState = uiState,
+                        onUpdateTournamentName = viewModel::updateTournamentName,
+                        onUpdateFixtureMode = viewModel::updateFixtureMode,
+                        onUpdatePlayerName = viewModel::updatePlayerName,
+                        onShufflePlayers = viewModel::shufflePlayersAndResetScores,
+                        onResetScoresKeepPlayers = viewModel::resetScoresKeepPlayers,
+                        onResetFullTournament = viewModel::resetFullTournament,
+                        onShowAbout = openAboutDialog,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
         }
     }
