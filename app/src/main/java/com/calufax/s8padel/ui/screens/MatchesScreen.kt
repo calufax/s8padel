@@ -87,10 +87,34 @@ fun MatchesScreen(
     val coroutineScope = rememberCoroutineScope()
     var editingMatchId by remember { mutableStateOf<Int?>(null) }
 
+    // Pre-cache player names map to avoid O(N) searches inside lazy list items on every frame
+    val playerNames = remember(uiState.tournamentState.players) {
+        val map = arrayOfNulls<String>(9)
+        uiState.tournamentState.players.forEach { p ->
+            if (p.slot in 1..8) {
+                map[p.slot] = p.name
+            }
+        }
+        Array(9) { slot ->
+            if (slot == 0) "" else map[slot] ?: "Jugador $slot"
+        }
+    }
+
+    val onMatchSelectLambda = remember {
+        { match: ScheduledMatch -> editingMatchId = match.id }
+    }
+
     val editingMatch = remember(editingMatchId, uiState.rounds) {
         if (editingMatchId == null) null
         else uiState.rounds.flatMap { it.matches }.firstOrNull { it.id == editingMatchId }
     }
+
+    // Hoist theme check so it's not repeatedly queried inside nested item layouts
+    val isDark = isSystemInDarkTheme()
+    val court1Accent = if (isDark) Court1AccentDark else Court1AccentLight
+    val court1Container = if (isDark) Court1ContainerDark else Court1ContainerLight
+    val court2Accent = if (isDark) Court2AccentDark else Court2AccentLight
+    val court2Container = if (isDark) Court2ContainerDark else Court2ContainerLight
 
     LazyColumn(
         state = listState,
@@ -127,8 +151,12 @@ fun MatchesScreen(
             RoundCard(
                 roundSchedule = roundSchedule,
                 isActiveRound = !uiState.isTournamentCompleted && roundSchedule.round == uiState.activeRoundNumber,
-                playerName = { slot -> uiState.tournamentState.playerName(slot) },
-                onMatchClick = { match -> editingMatchId = match.id },
+                playerNames = playerNames,
+                court1Accent = court1Accent,
+                court1Container = court1Container,
+                court2Accent = court2Accent,
+                court2Container = court2Container,
+                onMatchClick = onMatchSelectLambda,
                 onSwapCourts = { onToggleCourtSwap(roundSchedule.round) }
             )
         }
@@ -270,7 +298,11 @@ private fun RoundJumpRow(
 private fun RoundCard(
     roundSchedule: RoundSchedule,
     isActiveRound: Boolean,
-    playerName: (Int) -> String,
+    playerNames: Array<String>,
+    court1Accent: androidx.compose.ui.graphics.Color,
+    court1Container: androidx.compose.ui.graphics.Color,
+    court2Accent: androidx.compose.ui.graphics.Color,
+    court2Container: androidx.compose.ui.graphics.Color,
     onMatchClick: (ScheduledMatch) -> Unit,
     onSwapCourts: () -> Unit
 ) {
@@ -314,15 +346,15 @@ private fun RoundCard(
                         isActiveRound -> MaterialTheme.colorScheme.onSecondaryContainer
                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                     }
-                    Surface(
-                        color = badgeContainer,
-                        contentColor = badgeContent,
-                        shape = CircleShape
+                    Box(
+                        modifier = Modifier
+                            .background(color = badgeContainer, shape = CircleShape)
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = statusText,
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            color = badgeContent,
+                            style = MaterialTheme.typography.labelSmall
                         )
                     }
                 }
@@ -350,9 +382,13 @@ private fun RoundCard(
                 if (index > 0) {
                     Spacer(modifier = Modifier.height(10.dp))
                 }
+                val courtAccent = if (match.effectiveCourt == 1) court1Accent else court2Accent
+                val courtBg = if (match.effectiveCourt == 1) court1Container else court2Container
                 MatchCourtItem(
                     match = match,
-                    playerName = playerName,
+                    courtAccent = courtAccent,
+                    courtBg = courtBg,
+                    playerNames = playerNames,
                     onClick = { onMatchClick(match) }
                 )
             }
@@ -363,88 +399,77 @@ private fun RoundCard(
 @Composable
 private fun MatchCourtItem(
     match: ScheduledMatch,
-    playerName: (Int) -> String,
+    courtAccent: androidx.compose.ui.graphics.Color,
+    courtBg: androidx.compose.ui.graphics.Color,
+    playerNames: Array<String>,
     onClick: () -> Unit
 ) {
-    val isDark = isSystemInDarkTheme()
-    val courtAccent = if (match.effectiveCourt == 1) {
-        if (isDark) Court1AccentDark else Court1AccentLight
-    } else {
-        if (isDark) Court2AccentDark else Court2AccentLight
-    }
-    val courtBg = if (match.effectiveCourt == 1) {
-        if (isDark) Court1ContainerDark else Court1ContainerLight
-    } else {
-        if (isDark) Court2ContainerDark else Court2ContainerLight
-    }
-
     val result = match.result
+    val borderColor = if (result != null) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+    } else {
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+    }
+    val surfaceColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    val cardShape = RoundedCornerShape(14.dp)
+    val badgeShape = RoundedCornerShape(6.dp)
 
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (result != null) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-            } else {
-                MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-            }
-        ),
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(cardShape)
+            .background(surfaceColor, shape = cardShape)
             .clickable(onClick = onClick)
+            .padding(12.dp)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Surface(
-                    color = courtBg,
-                    contentColor = courtAccent,
-                    shape = RoundedCornerShape(6.dp)
+                Box(
+                    modifier = Modifier
+                        .background(color = courtBg, shape = badgeShape)
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = "CANCHA ${match.effectiveCourt}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        color = courtAccent,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                     )
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    val statusColor = if (result != null) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    }
                     Text(
                         text = if (result != null) "Editar resultado" else "Tocar para cargar",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (result != null) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        }
+                        color = statusColor
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = null,
                         modifier = Modifier.size(14.dp),
-                        tint = if (result != null) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        }
+                        tint = statusColor
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            val tA1 = match.teamA.first
+            val tA2 = match.teamA.second
             TeamScoreRow(
-                slot1 = match.teamA.first,
-                name1 = playerName(match.teamA.first),
-                slot2 = match.teamA.second,
-                name2 = playerName(match.teamA.second),
+                slot1 = tA1,
+                name1 = playerNames.getOrElse(tA1) { "Jugador $tA1" },
+                slot2 = tA2,
+                name2 = playerNames.getOrElse(tA2) { "Jugador $tA2" },
                 games = result?.teamAGames,
                 isWinner = result?.isTeamAWinner == true
             )
@@ -454,11 +479,13 @@ private fun MatchCourtItem(
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
             )
 
+            val tB1 = match.teamB.first
+            val tB2 = match.teamB.second
             TeamScoreRow(
-                slot1 = match.teamB.first,
-                name1 = playerName(match.teamB.first),
-                slot2 = match.teamB.second,
-                name2 = playerName(match.teamB.second),
+                slot1 = tB1,
+                name1 = playerNames.getOrElse(tB1) { "Jugador $tB1" },
+                slot2 = tB2,
+                name2 = playerNames.getOrElse(tB2) { "Jugador $tB2" },
                 games = result?.teamBGames,
                 isWinner = result?.isTeamBWinner == true
             )
@@ -488,41 +515,32 @@ private fun TeamScoreRow(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        if (games != null) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(
-                        if (isWinner) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    )
-            ) {
-                Text(
-                    text = games.toString(),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = if (isWinner) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                )
-            }
+        val scoreBgColor = if (games != null) {
+            if (isWinner) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.surfaceVariant
         } else {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-            ) {
-                Text(
-                    text = "—",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.outline
-                )
-            }
+            MaterialTheme.colorScheme.surface
+        }
+
+        val scoreTextColor = if (games != null) {
+            if (isWinner) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+            MaterialTheme.colorScheme.outline
+        }
+
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(scoreBgColor)
+        ) {
+            Text(
+                text = games?.toString() ?: "—",
+                style = if (games != null) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                color = scoreTextColor
+            )
         }
     }
 }
@@ -534,15 +552,18 @@ private fun PlayerSlotInline(
     bold: Boolean
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Surface(
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            shape = CircleShape
+        Box(
+            modifier = Modifier
+                .background(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = CircleShape
+                )
+                .padding(horizontal = 6.dp, vertical = 1.dp)
         ) {
             Text(
                 text = "#$slot",
-                style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                style = MaterialTheme.typography.labelSmall
             )
         }
         Spacer(modifier = Modifier.width(6.dp))
